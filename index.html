@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Traffic Light Game</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#87CEEB; font-family:Arial, sans-serif; }
+  canvas { display:block; }
+  #score { position:absolute; top:10px; left:10px; font-size:24px; color:white; font-weight:bold; }
+  #message { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:32px; color:yellow; font-weight:bold; text-align:center; display:none; white-space:pre-line; }
+</style>
+</head>
+<body>
+<div id="score">0 km</div>
+<div id="message"></div>
+<canvas id="gameCanvas"></canvas>
+
+<audio id="engineSound" src="https://freesound.org/data/previews/341/341695_626667-lq.mp3"></audio>
+<audio id="brakeSound" src="https://freesound.org/data/previews/171/171671_2437358-lq.mp3"></audio>
+<audio id="alertSound" src="https://freesound.org/data/previews/342/342756_2305274-lq.mp3"></audio>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W = window.innerWidth, H = window.innerHeight;
+canvas.width = W; canvas.height = H;
+
+const scoreDisplay = document.getElementById('score');
+const messageDisplay = document.getElementById('message');
+const engineSound = document.getElementById('engineSound');
+const brakeSound = document.getElementById('brakeSound');
+const alertSound = document.getElementById('alertSound');
+
+let car = { x: W/2 - 40, y: H - 120, width: 80, height: 100 };
+let roadOffset = 0;
+let moving = false;
+let gameOver = false;
+let score = 0;
+
+let light = 'green';
+function changeLight() {
+  if(light === 'green') { light = 'red'; setTimeout(changeLight, 2500); } // 빨강 짧게
+  else { light = 'green'; setTimeout(changeLight, 5000); } // 초록 길게
+}
+setTimeout(changeLight, 5000);
+
+function drawCar() {
+  ctx.fillStyle = 'red';
+  ctx.fillRect(car.x, car.y, car.width, car.height);
+  ctx.fillStyle='white'; ctx.fillRect(car.x+car.width*0.2, car.y+car.height*0.15, car.width*0.6, car.height*0.35);
+  ctx.fillStyle='black'; ctx.beginPath(); ctx.ellipse(car.x+car.width*0.25, car.y+car.height*0.95, car.height*0.18, car.height*0.18,0,0,2*Math.PI); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(car.x+car.width*0.75, car.y+car.height*0.95, car.height*0.18, car.height*0.18,0,0,2*Math.PI); ctx.fill();
+}
+
+function drawRoad() {
+  ctx.fillStyle='#333'; ctx.fillRect(W*0.25,0,W*0.5,H);
+  ctx.strokeStyle='white'; ctx.setLineDash([20,20]); ctx.lineWidth=5;
+  ctx.beginPath();
+  for(let y=roadOffset;y<H;y+=40){ ctx.moveTo(W/2,y); ctx.lineTo(W/2,y+20); }
+  ctx.stroke(); ctx.setLineDash([]);
+  // 건물/나무
+  for(let i=0;i<5;i++){
+    ctx.fillStyle='green'; ctx.fillRect(30,(i*150+roadOffset)%H,40,60);
+    ctx.fillStyle='brown'; ctx.fillRect(W-80,(i*200+roadOffset)%H,50,80);
+  }
+}
+
+function drawLight(){
+  ctx.fillStyle='black'; ctx.fillRect(W-70,20,50,110);
+  ctx.beginPath(); ctx.arc(W-45,50,15,0,2*Math.PI); ctx.fillStyle=(light==='red'?'red':'gray'); ctx.fill();
+  ctx.beginPath(); ctx.arc(W-45,90,15,0,2*Math.PI); ctx.fillStyle=(light==='green'?'green':'gray'); ctx.fill();
+}
+
+function update(){
+  if(moving){
+    if(light==='red'){ endGame(); return; }
+    roadOffset +=5; score +=0.1;
+  }
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  drawRoad();
+  drawCar();
+  drawLight();
+}
+
+function loop(){
+  if(!gameOver){
+    update();
+    draw();
+    scoreDisplay.innerText = Math.floor(score)+' km';
+    requestAnimationFrame(loop);
+  }
+}
+
+function endGame(){
+  gameOver=true;
+  messageDisplay.innerText='게임 오버!
+총 '+Math.floor(score)+' km
+화면 터치하면 다시 시작';
+  messageDisplay.style.display='block';
+  alertSound.currentTime=0; alertSound.play();
+}
+
+function resetGame(){
+  score=0; roadOffset=0; moving=false; gameOver=false;
+  scoreDisplay.innerText='0 km';
+  messageDisplay.style.display='none';
+  light='green'; clearTimeout(window.lightTimeout); window.lightTimeout = setTimeout(changeLight,5000);
+  loop();
+}
+
+canvas.addEventListener('click',()=>{
+  if(gameOver) resetGame();
+  else{
+    moving = !moving;
+    if(moving){ engineSound.currentTime=0; engineSound.play(); }
+    else{ brakeSound.currentTime=0; brakeSound.play(); }
+  }
+});
+
+loop();
+window.addEventListener('resize',()=>{ W=window.innerWidth; H=window.innerHeight; canvas.width=W; canvas.height=H; });
+</script>
+</body>
+</html>
